@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BURN STARS — Розыгрыш NFT</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --card: #1a1a1f;
+      --card-2: #222229;
+      --text: #f5f5f7;
+      --muted: #9a9aa6;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .hidden { display: none !important; }
+    .hero {
+      text-align: center;
+      padding: 18px 14px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 46px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      color: #60a5fa;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-2);
+      margin-top: 8px;
+      gap: 8px;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.18);
+      color: #93c5fd;
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+    .btn.green { background: var(--green); color: #071b0e; }
+    .btn.danger { background: var(--danger); }
+    .btn.full { width: 100%; padding: 13px; font-size: 15px; }
+    .controls { display: flex; gap: 6px; flex-wrap: wrap; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .winner-box {
+      border: 1px solid rgba(34,197,94,0.45);
+      background: rgba(34,197,94,0.12);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <button class="tab active" id="tabUser" type="button">Участник</button>
+      <button class="tab hidden" id="tabAdmin" type="button">Админ-панель</button>
+    </div>
+
+    <div class="status" id="statusText">Загрузка данных...</div>
+
+    <!-- ЕКРАН УЧАСНИКА -->
+    <div id="viewUser">
+      <div class="hero">
+        <div class="badge">🎁</div>
+        <h2 style="margin:0;">Вы участвуете в розыгрыше!</h2>
+        <div class="timer" id="countdown">00д 00:00:00</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Мои билеты</strong>
+          <span class="pill" id="myTicketsCount">0 шт.</span>
+        </div>
+        <div id="myTicketsList"></div>
+      </div>
+
+      <div class="card">
+        <strong>Как получить билеты</strong>
+        <div class="row"><span>Подписка на канал</span><span class="pill">+1</span></div>
+        <div class="row"><span>Комментарий в TikTok (burnstarss_app)</span><span class="pill">вручную</span></div>
+        <div class="row"><span>Покупка в боте @burnstarss_app</span><span class="pill">бонус</span></div>
+      </div>
+    </div>
+
+    <!-- АДМІН-ПАНЕЛЬ -->
+    <div id="viewAdmin" class="hidden">
+      <div class="card">
+        <strong>Участники и ручное начисление</strong>
+        <input id="searchInput" type="text" placeholder="Поиск по @username или ID..." />
+        <input id="sourceInput" type="text" value="TikTok комментарий" placeholder="Причина / источник" />
+        <div id="participantsList"></div>
+      </div>
+
+      <div class="card">
+        <strong>Финал розыгрыша</strong>
+        <p class="status">Выберет случайный билет и отправит таблицу победителя в канал.</p>
+        <button class="btn green full" id="drawBtn" type="button">Выбрать победителя случайно</button>
+        <div id="winnerResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ВСТАВ СЮДИ HTTPS-АДРЕСУ ТВОГО БОНУСНОГО/БОТ-ХОСТИНГУ (без слеша на кінці)
+    const API_BASE = "https://api.ваш-домен.com";
+    // Дата завершення розіграшу (ISO)
+    const ENDS_AT = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString();
+
+    const tg = window.Telegram?.WebApp;
+    tg?.ready();
+    tg?.expand();
+    const initData = tg?.initData || "";
+
+    let state = { is_admin: false, me: { tickets: [] }, participants: [] };
+
+    async function api(path, method = "GET", body = null) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Init-Data": initData,
+        },
+        body: body ? JSON.stringify(body) : null,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function setTab(tab) {
+      const isAdminTab = tab === "admin" && state.is_admin;
+      document.getElementById("viewUser").classList.toggle("hidden", isAdminTab);
+      document.getElementById("viewAdmin").classList.toggle("hidden", !isAdminTab);
+      document.getElementById("tabUser").classList.toggle("active", !isAdminTab);
+      document.getElementById("tabAdmin").classList.toggle("active", isAdminTab);
+    }
+
+    function renderUser() {
+      const tickets = state.me?.tickets || [];
+      document.getElementById("myTicketsCount").textContent = `${tickets.length} шт.`;
+      const box = document.getElementById("myTicketsList");
+      if (!tickets.length) {
+        box.innerHTML = `<div class="row"><span style="color:var(--muted);">Пока нет билетов</span></div>`;
+        return;
+      }
+      box.innerHTML = tickets.map((t, i) => `
+        <div class="row">
+          <div>
+            <strong>#${tickets.length - i} · ${t.code}</strong>
+            <div style="font-size:12px;color:var(--muted);">${t.source} · ${t.created_at}</div>
+          </div>
+          <span class="pill">активен</span>
+        </div>
+      `).join("");
+    }
+
+    function renderAdmin() {
+      if (!state.is_admin) return;
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const list = (state.participants || []).filter(p =>
+        String(p.id).includes(q) ||
+        (p.username || "").toLowerCase().includes(q) ||
+        (p.name || "").toLowerCase().includes(q)
+      );
+      const box = document.getElementById("participantsList");
+      if (!list.length) {
+        box.innerHTML = `<div class="row"><span style="color:var(--muted);">Участников не найдено</span></div>`;
+        return;
+      }
+      box.innerHTML = list.map(p => `
+        <div class="row">
+          <div>
+            <strong>${p.name}</strong> <span style="color:var(--muted);">${p.username}</span>
+            <div style="font-size:12px;color:var(--muted);">ID: ${p.id} · Билетов: <b>${p.tickets}</b></div>
+          </div>
+          <div class="controls">
+            <button class="btn danger" type="button" onclick="adjustTickets(${p.id}, -1)">-1</button>
+            <button class="btn green" type="button" onclick="adjustTickets(${p.id}, 1)">+1</button>
+            <button class="btn" type="button" onclick="adjustTickets(${p.id}, 5)">+5</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.adjustTickets = async function(userId, delta) {
+      const source = document.getElementById("sourceInput").value.trim() || "Ручное начисление";
+      try {
+        await api("/api/admin/tickets", "POST", { user_id: userId, delta, source });
+        await refreshState();
+        tg?.HapticFeedback?.notificationOccurred("success");
+      } catch (e) {
+        alert(`Ошибка: ${e.message}`);
+      }
+    };
+
+    async function refreshState() {
+      const statusEl = document.getElementById("statusText");
+      if (!initData) {
+        statusEl.textContent = "Откройте Mini App внутри Telegram (initData не найден).";
+        renderUser();
+        return;
+      }
+      const data = await api("/api/state");
+      state = data;
+      document.getElementById("tabAdmin").classList.toggle("hidden", !state.is_admin);
+      statusEl.textContent = `Участников: ${state.total_users} · Вы: ${state.me.username}`;
+      renderUser();
+      renderAdmin();
+    }
+
+    document.getElementById("tabUser").addEventListener("click", () => setTab("user"));
+    document.getElementById("tabAdmin").addEventListener("click", () => setTab("admin"));
+    document.getElementById("searchInput").addEventListener("input", renderAdmin);
+
+    document.getElementById("drawBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("drawBtn");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/admin/draw", "POST", {});
+        const w = res.winner;
+        document.getElementById("winnerResult").innerHTML = `
+          <div class="winner-box">
+            <strong>🏆 Победитель отправлен в канал!</strong><br/>
+            Имя: ${w.name} (${w.username})<br/>
+            Билет: <code>${w.ticket_code}</code>
+          </div>
+        `;
+      } catch (e) {
+        alert(`Ошибка выбора: ${e.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function startTimer() {
+      const end = new Date(ENDS_AT).getTime();
+      const el = document.getElementById("countdown");
+      const tick = () => {
+        const diff = Math.max(0, end - Date.now());
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.textContent = `${String(d).padStart(2,"0")}д ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    startTimer();
+    refreshState().catch(e => {
+      document.getElementById("statusText").textContent = `Ошибка API: ${e.message}`;
+    });
+  </script>
+</body>
+</html>
